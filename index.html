@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
   :root{
     color-scheme: light dark;
@@ -263,6 +264,36 @@
   .setup-list{margin:0; padding-left:20px}
   .setup-list li{margin:4px 0; line-height:1.55}
 
+  /* widget preview */
+  .widget-shell{max-width:380px; margin:0 auto}
+  .widget-card{background:var(--blacktop); color:var(--blacktop-text); border-radius:18px; padding:16px 18px; box-shadow:0 10px 28px rgba(0,0,0,.28); border:1px solid #2a2d31}
+  .widget-card .w-top{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .widget-card .w-plate{font-family:"Barlow Condensed",sans-serif; font-weight:700; letter-spacing:.08em; font-size:13px; opacity:.85; text-transform:uppercase}
+  .widget-card .w-title{font-family:"Barlow Condensed",sans-serif; font-size:26px; font-weight:700; line-height:1; text-transform:uppercase; margin-top:6px}
+  .widget-card .w-big{font-family:"Barlow Condensed",sans-serif; font-size:44px; font-weight:700; line-height:1}
+  .widget-card .w-bar{height:8px; border-radius:99px; background:#2e3136; overflow:hidden; margin:8px 0 6px}
+  .widget-card .w-bar>div{height:100%; background:linear-gradient(90deg,#8f959d,#e2e4e8)}
+  .widget-card .w-next{margin-top:12px; padding-top:12px; border-top:1px solid #2e3136; font-size:14px; line-height:1.45}
+  .widget-card .w-next b{display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; opacity:.7; margin-bottom:2px}
+  /* price watch / roadmap / board rows */
+  .pw-row{display:flex; gap:10px; align-items:flex-start; padding:11px 14px; border-bottom:1px solid var(--border)}
+  .pw-row:last-child{border-bottom:none}
+  .board-row{display:flex; gap:12px; align-items:center; padding:11px 14px; border-bottom:1px solid var(--border)}
+  .board-row:last-child{border-bottom:none}
+  .board-rank{font-family:"Barlow Condensed",sans-serif; font-size:28px; font-weight:700; min-width:36px; text-align:center; color:var(--dim)}
+  .board-rank.r1{color:var(--text)}
+  .road-step{display:flex; gap:12px; padding:13px 14px; border-bottom:1px solid var(--border)}
+  .road-step:last-child{border-bottom:none}
+  .road-num{flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:var(--blacktop); color:var(--blacktop-text); display:grid; place-items:center; font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:18px}
+  @media (prefers-color-scheme: dark){ .road-num{background:#e8eaed; color:#111318} }
+  .installed-grid{display:grid; gap:10px; grid-template-columns:1fr 1fr}
+  @media (min-width:760px){ .installed-grid{grid-template-columns:repeat(3,1fr)} }
+  .inst-chip{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:11px 12px; box-shadow:var(--shadow)}
+  .inst-chip .i-name{font-weight:600; font-size:15px; line-height:1.3}
+  .inst-chip .i-meta{color:var(--dim); font-size:13px; margin-top:2px}
+  #driveMap{height:340px; border-radius:8px; overflow:hidden; background:var(--surface2); border:1px solid var(--border)}
+  .leaflet-container{font-family:inherit}
+
   .hidden{display:none!important}
   .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 </style>
@@ -344,6 +375,20 @@
       </div>
     </div>
 
+    <h2 class="sec">Home-screen widget</h2>
+    <p class="sec-note">The glanceable widget view — what the home-screen widget shows without opening the app. It reads live from the fix list and the maintenance countdown below, so it never goes stale inside this page.</p>
+    <div class="widget-shell">
+      <div class="widget-card" role="img" aria-label="Widget preview: fix progress and next maintenance due">
+        <div class="w-top"><span class="w-plate">BADNEW5 · Challenger SXT</span><span style="font-size:12px; opacity:.7" id="widgetOdo">136,000 mi</span></div>
+        <div class="w-title">Fix progress</div>
+        <div style="display:flex; align-items:baseline; gap:8px; margin-top:4px"><span class="w-big" id="widgetFixCount">10 of 16</span><span style="opacity:.75; font-weight:600">done</span></div>
+        <div class="w-bar" aria-hidden="true"><div id="widgetFixBar" style="width:62%"></div></div>
+        <div style="font-size:13px; opacity:.8" id="widgetFixLeft">6 left — dash pad and oil housing are the big ones</div>
+        <div class="w-next"><b>Next maintenance due</b><span id="widgetNextMaint">Oil &amp; filter change — due now (Marvel Mystery Oil in this fill)</span></div>
+      </div>
+      <p style="text-align:center; color:var(--dim); font-size:13.5px; margin:10px 0 0">Widget target view · Add BADNEW5 to the home screen (see “On your phone” below) and this is the at-a-glance card it mirrors.</p>
+    </div>
+
     <h2 class="sec">Fix list</h2>
     <p class="sec-note">The 16 items from the Nov 21–22 walkaround, plus the wishlist. Tap an item for the full note; change its status right there.</p>
     <div id="fixList"></div>
@@ -384,6 +429,31 @@
     <h2 class="sec">Parts wishlist</h2>
     <p class="sec-note">The undecided stuff, with the prices from the Nov 26–28 hunts. Prices move — the listing is the live number.</p>
     <div id="wishList"></div>
+
+    <h2 class="sec">Price watch</h2>
+    <p class="sec-note">Each wishlist part's last-checked price. Checks run weekly outside the app — this is the snapshot as of the last build, <b>checked Nov 29, 2026</b>. A green “Price drop” pill means the current lowest price fell since the previous check; “Steady” means it hasn't moved.</p>
+    <div class="card" id="priceWatchList" style="overflow:hidden"></div>
+    <p style="color:var(--dim); font-size:13.5px; margin:8px 0 0">Lowest current offer per part is shown. Full listings with photos are in Parts wishlist above — the listing page is always the live number.</p>
+
+    <h2 class="sec">Installed shelf</h2>
+    <p class="sec-note">What's actually on the car right now — the done side of the fix list, next to the wishlist above. Add a photo of each fitted part and it stays on this device, same as the photo journal.</p>
+    <div class="installed-grid" id="installedList" style="margin-bottom:14px"></div>
+    <div class="photo-grid" id="installedPhotoGrid" style="margin-bottom:14px"></div>
+    <p class="card card-pad hidden" id="installedPhotoEmpty" style="color:var(--dim)">No installed-part photos yet — snap the floormats, the new lip, the console lid as fitted and file them below.</p>
+    <form class="card card-pad" id="installedForm">
+      <div class="form-grid">
+        <div><label class="fl" for="installedFile">Photo of the installed part</label><label class="btn" for="installedFile" style="cursor:pointer; width:100%">Choose a photo…</label><input type="file" id="installedFile" accept="image/*" class="sr" /><div id="installedFileName" style="color:var(--dim); font-size:13.5px; margin-top:5px"></div></div>
+        <div><label class="fl" for="installedPart">Part</label><select class="in" id="installedPart"><option value="">— pick the part —</option></select></div>
+        <div class="span2"><label class="fl" for="installedCap">Caption</label><input class="in" id="installedCap" type="text" maxlength="200" placeholder="e.g. Front lip fitted — Nov 28" /></div>
+      </div>
+      <p class="err hidden" id="installedErr">Pick a photo first.</p>
+      <button class="btn btn-dark" type="submit" style="margin-top:12px">Add to installed shelf</button>
+    </form>
+
+    <h2 class="sec">Mod roadmap</h2>
+    <p class="sec-note">The wishlist mods staged in the order that makes sense — intake first for the sound, shifter next because you touch it every drive, then the small stuff. Prices are the wishlist's real picks; the running total updates down the list. Catch can is deliberately last: the verdict in the wishlist is “not needed” on a port-injected 3.6.</p>
+    <div class="card" id="roadmapList" style="overflow:hidden"></div>
+    <div class="card card-pad" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap"><span style="font-weight:700; text-transform:uppercase; letter-spacing:.05em; font-size:13px; color:var(--dim)">Roadmap total — staged picks</span><span class="display" style="font-size:32px; font-weight:700" id="roadmapTotal">$685.28</span></div>
 
     <h2 class="sec">On your phone</h2>
     <div class="card card-pad">
@@ -546,6 +616,18 @@
     <h3 class="sub">Drive sessions</h3>
     <p class="sec-note" style="margin-bottom:10px">Every Torque trip you file above is saved here as a session — with a 0–60 time worked out of the speed log when the drive has a full launch in it. Saves on this device.</p>
     <div class="card" id="sessionList" style="overflow:hidden"></div>
+
+    <h2 class="sec">Best 0–60 board</h2>
+    <p class="sec-note">Your fastest launches, ranked — pulled straight from the drive sessions above. A run only counts when the speed trace has a full stop-to-60 launch in it.</p>
+    <div class="card" id="boardList" style="overflow:hidden"></div>
+
+    <h2 class="sec">Drive map</h2>
+    <p class="sec-note">Torque GPS tracks plotted on the map. A track appears here once a filed Torque log includes GPS latitude / longitude columns — OBD-only logs chart fine, they just have nowhere to draw.</p>
+    <div class="card card-pad">
+      <div id="driveMap" class="hidden" aria-label="Map of logged drives"></div>
+      <p id="driveMapEmpty" style="margin:0; color:var(--dim); line-height:1.55">No GPS tracks yet — no drives logged. File a Torque trip with GPS logging on (Torque → Settings → Data Logging &amp; Upload → log GPS) and the route draws here on OpenStreetMap tiles.</p>
+      <p id="driveMapMeta" class="hidden" style="margin:10px 0 0; color:var(--dim); font-size:13.5px"></p>
+    </div>
 
     <h2 class="sec">Photo journal</h2>
     <p class="sec-note">Your photos of the car — the dash swap, the work as it happens. Tie a photo to a fix-list item so the record builds itself. Photos save on this device, shrunk to a sensible size.</p>
@@ -895,7 +977,9 @@ function parseTorqueCSV(text){
     intake: findCol(headers,function(h){ return h.indexOf("intake")>=0; }),
     throttle: findCol(headers,function(h){ return h.indexOf("throttle")>=0; }),
     ltft: findCol(headers,function(h){ return h.indexOf("fuel trim")>=0 && h.indexOf("long")>=0; }),
-    stft: findCol(headers,function(h){ return h.indexOf("fuel trim")>=0 && h.indexOf("short")>=0; })
+    stft: findCol(headers,function(h){ return h.indexOf("fuel trim")>=0 && h.indexOf("short")>=0; }),
+    lat: findCol(headers,function(h){ return h.indexOf("latitude")>=0 || h==="lat" || h.indexOf("gps lat")>=0; }),
+    lon: findCol(headers,function(h){ return h.indexOf("longitude")>=0 || h==="lon" || h==="lng" || h.indexOf("gps lon")>=0; })
   };
   if(ci.speedObd<0) ci.speedObd=findCol(headers,function(h){ return h.indexOf("speed")>=0 && h.indexOf("gps")<0; });
   if(ci.rpm<0 && ci.speedObd<0 && ci.speedGps<0 && ci.coolant<0){
@@ -906,7 +990,7 @@ function parseTorqueCSV(text){
   var tempUnit = ci.coolant>=0 && headers[ci.coolant].toLowerCase().indexOf("°f")>=0 ? "°F" :
                  ci.coolant>=0 && headers[ci.coolant].toLowerCase().indexOf("°c")>=0 ? "°C" : "°";
   var speedFactor = speedUnit==="km/h" ? 0.621371 : 1;
-  var t=[], rpm=[], sObd=[], sGps=[], cool=[], intk=[], thr=[], ltft=[], stft=[];
+  var t=[], rpm=[], sObd=[], sGps=[], cool=[], intk=[], thr=[], ltft=[], stft=[], gpsTrack=[];
   var firstTime=null, startDate=null;
   for(var r=1;r<lines.length;r++){
     var cells=splitCSVLine(lines[r]);
@@ -931,6 +1015,10 @@ function parseTorqueCSV(text){
     thr.push(ci.throttle>=0? torqueNum(cells[ci.throttle]) : null);
     ltft.push(ci.ltft>=0? torqueNum(cells[ci.ltft]) : null);
     stft.push(ci.stft>=0? torqueNum(cells[ci.stft]) : null);
+    if(ci.lat>=0 && ci.lon>=0){
+      var la=torqueNum(cells[ci.lat]), lo=torqueNum(cells[ci.lon]);
+      if(la!=null && lo!=null && Math.abs(la)>0.001 && Math.abs(lo)>0.001) gpsTrack.push([la,lo]);
+    }
   }
   var duration = t.length? t[t.length-1]-t[0] : 0;
   var dateISO=null, startLabel="";
@@ -940,6 +1028,7 @@ function parseTorqueCSV(text){
   }
   return {
     samples:t.length, duration:duration, dateISO:dateISO, startLabel:startLabel,
+    gpsTrack:gpsTrack,
     tempUnit:tempUnit, speedUnit:"mph",
     series:{t:t, rpm:rpm, speedObd:sObd, speedGps:sGps, coolant:cool, intake:intk, throttle:thr, ltft:ltft, stft:stft},
     stats:{ rpm:seriesStats(rpm), speedObd:seriesStats(sObd), speedGps:seriesStats(sGps),
@@ -954,6 +1043,7 @@ function downsampleTrip(trip, maxPts){
   for(var i=0;i<n;i+=stride) idx.push(i);
   if(idx[idx.length-1]!==n-1) idx.push(n-1);
   var out={samples:trip.samples, duration:trip.duration, dateISO:trip.dateISO, startLabel:trip.startLabel,
+           gpsTrack:(trip.gpsTrack||[]).filter(function(p,i){ return i%Math.max(1,Math.floor((trip.gpsTrack||[]).length/300||1))===0; }),
            tempUnit:trip.tempUnit, speedUnit:trip.speedUnit, stats:trip.stats, series:{}};
   Object.keys(trip.series).forEach(function(k){ out.series[k]=idx.map(function(j){ return trip.series[k][j]; }); });
   return out;
@@ -1104,6 +1194,9 @@ function renderFix(){
   var done = core.filter(function(f){ return f.status==="done"; }).length;
   $("fixCount").textContent = done+" of "+core.length;
   $("fixBar").style.width = (core.length? Math.round(done/core.length*100):0)+"%";
+  if($("widgetFixCount")){ $("widgetFixCount").textContent = done+" of "+core.length; $("widgetFixBar").style.width = (core.length? Math.round(done/core.length*100):0)+"%"; var left=core.length-done; $("widgetFixLeft").textContent = left+" left — dash pad and oil housing are the big ones"; }
+  if($("widgetOdo")) $("widgetOdo").textContent = fmtMiles(odo.miles)+" mi";
+  renderInstalledShelf();
 }
 $("addFixForm").addEventListener("submit", function(e){
   e.preventDefault();
@@ -1299,6 +1392,7 @@ $("torqueFileIt").addEventListener("click", function(){
     duration: trip.duration, samples: trip.fullSamples || trip.samples,
     peakRpm: trip.stats.rpm? Math.round(trip.stats.rpm.max) : null,
     topSpeed: sp2? Math.round(sp2.max) : null,
+    gpsTrack: trip.gpsTrack && trip.gpsTrack.length>=2? trip.gpsTrack : null,
     zero60: trip.zero60!=null? trip.zero60 : null});
   storeSet("badnew5-sessions", SESSIONS); renderSessions();
   pendingTrip=null;
@@ -1435,6 +1529,15 @@ var MAINT = [
 ];
 function renderMaint(){
   var host=$("maintList"); if(!host) return; host.innerHTML="";
+  /* widget: next due = first "Due now" item, else the smallest miles-remaining */
+  (function(){
+    var el=$("widgetNextMaint"); if(!el) return;
+    var dueNow=MAINT.filter(function(m){ return m.pill==="Due now"; })[0];
+    if(dueNow){ el.textContent = dueNow.name+" — due now"; return; }
+    var best=null, bestRem=Infinity;
+    MAINT.forEach(function(m){ if(m.due){ var r=m.due-odo.miles; if(r<bestRem){ bestRem=r; best=m; } } });
+    if(best) el.textContent = best.name+(bestRem<0? " — "+fmtMiles(-bestRem)+" mi overdue" : " — due in "+fmtMiles(bestRem)+" mi");
+  })();
   MAINT.forEach(function(m){
     var pillHtml, detail=m.detail;
     if(m.due){
@@ -1601,10 +1704,130 @@ $("spendForm").addEventListener("submit", function(e){
   renderSpend();
 });
 
+/* ---------- Price watch (snapshot as of last build — checks run outside the app) ---------- */
+var PRICE_WATCH_CHECKED = "2026-11-29";
+var PRICE_WATCH = [
+ {part:"Push-button starter — Mopar 68709915AA (new OEM, eBay)", current:81.04, prev:81.04},
+ {part:"Push-button starter — used OEM (eBay)", current:21.70, prev:21.70},
+ {part:"Cold air intake — aFe Momentum GT 51-72201", current:404.25, prev:404.25},
+ {part:"Cold air intake — K&N 63-1564 AirCharger", current:317.99, prev:317.99},
+ {part:"Cold air intake — PQY kit (eBay, budget)", current:82.90, prev:82.90},
+ {part:"Shifter — Hurst 5380437 pistol grip", current:326.95, prev:326.95},
+ {part:"Shifter — Barton automatic pistol grip", current:199.99, prev:199.99},
+ {part:"Shifter — Billetworkz knob + adapter", current:169.00, prev:169.00},
+ {part:"Shifter — Speed Dawg adapter (knob extra)", current:69.99, prev:69.99}
+];
+function renderPriceWatch(){
+  var host=$("priceWatchList"); if(!host) return; host.innerHTML="";
+  PRICE_WATCH.forEach(function(w){
+    var dropped = w.prev!=null && w.current < w.prev - 0.005;
+    var saved = dropped? w.prev - w.current : 0;
+    var row=document.createElement("div"); row.className="pw-row";
+    row.innerHTML='<div style="flex:1; min-width:0"><div style="font-weight:600; font-size:15.5px; line-height:1.3">'+esc(w.part)+'</div>'
+      +'<div style="color:var(--dim); font-size:13.5px; margin-top:2px">Checked '+fmtDate(PRICE_WATCH_CHECKED)+(w.prev!=null? ' · was '+fmtMoney2(w.prev) : '')+'</div></div>'
+      +'<div style="text-align:right; flex:0 0 auto"><div class="display" style="font-size:23px; font-weight:700">'+fmtMoney2(w.current)+'</div>'
+      +(dropped? '<span class="pill pill-done">Price drop −'+fmtMoney2(saved)+'</span>' : '<span class="pill">Steady</span>')+'</div>';
+    host.appendChild(row);
+  });
+}
+/* ---------- Mod roadmap (staged, wishlist real prices) ---------- */
+var ROADMAP = [
+ {stage:1, name:"Cold air intake — aFe Momentum GT 51-72201", price:404.25, why:"Sealed-box pick from the wishlist. Sound first, a few horsepower second — the mod you hear every drive. Budget swap: PQY kit at $82.90 or used K&N at $220 if the aFe money is better spent elsewhere."},
+ {stage:2, name:"Shifter — Barton automatic pistol grip", price:199.99, why:"The handle you touch on every drive. Barton undercuts the Hurst ($326.95) with the same pistol-grip idea; T-handle version is $209.99."},
+ {stage:3, name:"Push-button starter — new OEM Mopar 68709915AA", price:81.04, why:"Also fix #9 — the button face is wearing off. Plug-and-play, no programming. Cheapest stage, do it whenever."},
+ {stage:4, name:"Oil catch can — skipped on purpose", price:0, why:"Verdict from the wishlist: not needed on the port-injected 3.6 — fuel washes the intake valves, so there's no DI carbon problem to prevent. $0 staged; spend it on maintenance instead."}
+];
+function renderRoadmap(){
+  var host=$("roadmapList"); if(!host) return; host.innerHTML="";
+  var run=0;
+  ROADMAP.forEach(function(r){
+    run+=r.price;
+    var row=document.createElement("div"); row.className="road-step";
+    row.innerHTML='<span class="road-num">'+r.stage+'</span><div style="flex:1; min-width:0"><div style="font-weight:600; font-size:16px; line-height:1.3">'+esc(r.name)+'</div>'
+      +'<div style="color:var(--dim); font-size:14px; line-height:1.5; margin-top:2px">'+esc(r.why)+'</div></div>'
+      +'<div style="text-align:right; flex:0 0 auto"><div class="display" style="font-size:23px; font-weight:700">'+(r.price? fmtMoney2(r.price):"$0")+'</div><div style="color:var(--dim); font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em">Running '+fmtMoney2(run)+'</div></div>';
+    host.appendChild(row);
+  });
+  if($("roadmapTotal")) $("roadmapTotal").textContent=fmtMoney2(run);
+}
+/* ---------- Best 0–60 board + drive map (derived from sessions) ---------- */
+function renderBoard(){
+  var host=$("boardList"); if(!host) return; host.innerHTML="";
+  var runs=SESSIONS.filter(function(s){ return s.zero60!=null; }).slice().sort(function(a,b){ return a.zero60-b.zero60; });
+  if(!runs.length){
+    host.innerHTML='<div class="lrow"><div class="l-main"><div class="l-ttl">No timed runs yet — no drives logged</div><div class="l-meta">Log a Torque drive with a full launch in it and file the trip above. The best time posts here automatically — nothing is estimated or filled in.</div></div></div>';
+    return;
+  }
+  runs.forEach(function(s,i){
+    var row=document.createElement("div"); row.className="board-row";
+    row.innerHTML='<span class="board-rank'+(i===0?" r1":"")+'">'+(i+1)+'</span>'
+      +'<div style="flex:1; min-width:0"><div style="font-weight:600; font-size:15.5px">'+fmtDate(s.date)+'</div><div style="color:var(--dim); font-size:13.5px">'+fmtElapsed(s.duration)+' drive'+(s.topSpeed? ' · top speed '+s.topSpeed+' mph':'')+'</div></div>'
+      +'<div class="l-big">'+s.zero60.toFixed(1)+' s<small>0–60</small></div>';
+    host.appendChild(row);
+  });
+}
+var driveMapObj=null;
+function renderDriveMap(){
+  var mapEl=$("driveMap"), emptyEl=$("driveMapEmpty"), metaEl=$("driveMapMeta");
+  if(!mapEl) return;
+  var tracked=SESSIONS.filter(function(s){ return s.gpsTrack && s.gpsTrack.length>=2; });
+  if(!tracked.length){
+    mapEl.classList.add("hidden"); emptyEl.classList.remove("hidden"); if(metaEl) metaEl.classList.add("hidden");
+    if(driveMapObj){ try{ driveMapObj.remove(); }catch(e){} driveMapObj=null; }
+    return;
+  }
+  emptyEl.classList.add("hidden"); mapEl.classList.remove("hidden");
+  var totalPts=tracked.reduce(function(n,s){ return n+s.gpsTrack.length; },0);
+  if(metaEl){ metaEl.textContent=tracked.length+" drive"+(tracked.length===1?"":"s")+" with GPS · "+totalPts.toLocaleString("en-US")+" track points · Tiles © OpenStreetMap contributors"; metaEl.classList.remove("hidden"); }
+  function draw(){
+    if(typeof L==="undefined"){ emptyEl.textContent="The map library couldn't load (needs a connection for the Leaflet CDN + tiles) — tracks are saved and will draw when it can."; emptyEl.classList.remove("hidden"); mapEl.classList.add("hidden"); return; }
+    if(driveMapObj){ try{ driveMapObj.remove(); }catch(e){} }
+    driveMapObj=L.map("driveMap");
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, attribution:"© OpenStreetMap contributors"}).addTo(driveMapObj);
+    var all=[];
+    tracked.forEach(function(s){
+      var line=L.polyline(s.gpsTrack,{color:"#14161a",weight:4,opacity:.85}).addTo(driveMapObj);
+      line.bindPopup(fmtDate(s.date)+(s.zero60!=null? " · 0–60 "+s.zero60.toFixed(1)+" s":""));
+      all=all.concat(s.gpsTrack);
+      L.circleMarker(s.gpsTrack[0],{radius:5,color:"#14532d",fillColor:"#74b98a",fillOpacity:1}).addTo(driveMapObj).bindPopup("Start — "+fmtDate(s.date));
+    });
+    driveMapObj.fitBounds(L.latLngBounds(all).pad(0.08));
+    setTimeout(function(){ try{ driveMapObj.invalidateSize(); }catch(e){} },60);
+  }
+  if(typeof L!=="undefined") draw();
+  else {
+    var sc=document.createElement("script"); sc.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    sc.onload=draw; sc.onerror=draw; document.head.appendChild(sc);
+  }
+}
+/* ---------- Installed shelf photos (saved on this device, photo-journal flow) ---------- */
+var INSTALLED_PHOTOS = storeGet("badnew5-installed-photos", []);
+var pendingInstalled=null;
+function renderInstalledShelf(){
+  var host=$("installedList"); if(!host) return; host.innerHTML="";
+  FIX.filter(function(f){ return f.num<=16 && f.status==="done"; }).forEach(function(f){
+    var c=document.createElement("div"); c.className="inst-chip";
+    c.innerHTML='<div class="i-name">✓ '+esc(f.title)+'</div><div class="i-meta">Fitted'+(f.doneDate? " · "+fmtDate(f.doneDate):"")+' · fix #'+f.num+'</div>';
+    host.appendChild(c);
+  });
+  var pg=$("installedPhotoGrid"); if(!pg) return; pg.innerHTML="";
+  $("installedPhotoEmpty").classList.toggle("hidden", INSTALLED_PHOTOS.length>0);
+  INSTALLED_PHOTOS.slice().sort(function(a,b){ return b.id-a.id; }).forEach(function(p){
+    var idx=INSTALLED_PHOTOS.indexOf(p);
+    var c=document.createElement("div"); c.className="photo-card";
+    c.innerHTML='<img src="'+p.src+'" alt="'+esc(p.cap||p.part||"Installed part")+'" loading="lazy" />'
+      +'<div class="p-body"><div class="p-cap">'+esc(p.cap||"")+'</div><div class="p-meta">'+fmtDate(p.date)+(p.part? " · "+esc(p.part):"")+'</div>'
+      +'<button type="button" class="btn" style="margin-top:9px">Remove photo</button></div>';
+    c.querySelector(".btn").addEventListener("click", function(){ INSTALLED_PHOTOS.splice(idx,1); storeSet("badnew5-installed-photos", INSTALLED_PHOTOS); renderInstalledShelf(); });
+    pg.appendChild(c);
+  });
+}
+
 /* ---------- Drive sessions (saved on this device) ---------- */
 var SESSIONS = storeGet("badnew5-sessions", []);
 function renderSessions(){
   var host=$("sessionList"); if(!host) return; host.innerHTML="";
+  renderBoard(); renderDriveMap();
   if(!SESSIONS.length){
     host.innerHTML='<div class="lrow"><div class="l-main"><div class="l-ttl">No sessions saved yet</div><div class="l-meta">Import a Torque CSV above and file the trip — it lands here with its numbers pulled out.</div></div></div>';
     return;
@@ -1672,6 +1895,42 @@ $("photoForm").addEventListener("submit", function(e){
   reader.readAsDataURL(pendingPhoto);
 });
 
+/* ---------- Installed shelf upload (same flow as the photo journal) ---------- */
+if($("installedFile")){
+  $("installedFile").addEventListener("change", function(){
+    pendingInstalled = $("installedFile").files && $("installedFile").files[0] ? $("installedFile").files[0] : null;
+    $("installedFileName").textContent = pendingInstalled? pendingInstalled.name : "";
+  });
+  $("installedForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if(!pendingInstalled){ $("installedErr").classList.remove("hidden"); return; }
+    $("installedErr").classList.add("hidden");
+    var reader=new FileReader();
+    reader.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var max=1280, scale=Math.min(1, max/Math.max(img.width, img.height));
+        var cv=document.createElement("canvas");
+        cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+        var entry={id:Date.now(), src:cv.toDataURL("image/jpeg",0.82), cap:$("installedCap").value.trim(), part:$("installedPart").value, date:todayISO()};
+        INSTALLED_PHOTOS.push(entry);
+        if(!storeSet("badnew5-installed-photos", INSTALLED_PHOTOS)){
+          INSTALLED_PHOTOS.splice(INSTALLED_PHOTOS.indexOf(entry),1);
+          $("installedErr").textContent="That photo wouldn't fit in this device's storage for the page — try a smaller photo.";
+          $("installedErr").classList.remove("hidden");
+          return;
+        }
+        pendingInstalled=null; $("installedFile").value=""; $("installedFileName").textContent=""; $("installedCap").value="";
+        renderInstalledShelf();
+      };
+      img.onerror=function(){ $("installedErr").textContent="That file couldn't be read as a photo."; $("installedErr").classList.remove("hidden"); };
+      img.src=String(reader.result||"");
+    };
+    reader.readAsDataURL(pendingInstalled);
+  });
+}
+
 /* ---------- Phone install ---------- */
 (function(){
   try{
@@ -1693,10 +1952,15 @@ FIX.filter(function(f){ return f.num<=16; }).forEach(function(f){
   var o=document.createElement("option"); o.value="#"+f.num+" "+f.title; o.textContent="#"+f.num+" — "+f.title;
   $("photoFix").appendChild(o);
 });
+FIX.filter(function(f){ return f.num<=16 && f.status==="done"; }).forEach(function(f){
+  var o=document.createElement("option"); o.value=f.title; o.textContent=f.title;
+  if($("installedPart")) $("installedPart").appendChild(o);
+});
 renderFix(); renderBaseline();
 renderRefTables("specTables", SPECS); renderRefTables("torqueTables", TORQUE); renderRefTables("partsTables", PARTS);
 renderLogs(); renderDiag(); renderRecalls(); renderManuals();
 renderMaint(); renderWish(); renderFuel(); renderSpend(); renderSessions(); renderPhotos();
+renderPriceWatch(); renderRoadmap(); renderInstalledShelf(); renderBoard(); renderDriveMap();
 </script>
 
 <script>
