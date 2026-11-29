@@ -460,6 +460,24 @@
       <p style="margin:0; line-height:1.55">Put BADNEW5 on your home screen like a real app. On Android Chrome: browser menu → <b>Add to Home screen</b> (or <b>Install app</b> when Chrome offers it). On iPhone: Share → <b>Add to Home Screen</b>. It opens full-screen with its own icon, and your fuel log, spending, sessions, and photos save on the phone itself and stay put between visits.</p>
     </div>
 
+    <h2 class="sec">Voice</h2>
+    <p class="sec-note">Tap to talk to the car — the voice page opens in your browser.</p>
+    <div class="card card-pad">
+      <div class="grid grid-2" style="gap:16px; align-items:start">
+        <div style="display:grid; gap:8px">
+          <a class="btn btn-dark" href="http://192.168.0.65:8900/" target="_blank" rel="noopener" style="width:100%; min-height:64px; font-family:'Barlow Condensed',sans-serif; font-size:21px; font-weight:700; letter-spacing:.03em; text-transform:uppercase">At home (Wi-Fi)</a>
+          <p style="margin:0 0 6px; color:var(--dim); font-size:13.5px; text-align:center">192.168.0.65:8900</p>
+          <a class="btn" href="http://100.85.32.18:8900/" target="_blank" rel="noopener" style="width:100%; min-height:64px; font-family:'Barlow Condensed',sans-serif; font-size:21px; font-weight:700; letter-spacing:.03em; text-transform:uppercase">Away (Tailscale)</a>
+          <p style="margin:0; color:var(--dim); font-size:13.5px; text-align:center">100.85.32.18:8900</p>
+        </div>
+        <div>
+          <p style="margin:0 0 9px; line-height:1.55">The voice page runs on the home Umbrel server, and answers come from the local model on the NUC (qwen3:8b). It knows this car — the fix list, the oil leak, the dash job — so you can ask about those directly.</p>
+          <p style="margin:0 0 9px; line-height:1.55">Tap the mic to talk, or type instead. Replies are spoken aloud. Answers take around 30 seconds — the model runs on CPU, so give it a moment.</p>
+          <p style="margin:0; line-height:1.55; color:var(--dim)"><b style="color:var(--text)">At home</b> needs home Wi-Fi. <b style="color:var(--text)">Away from home</b> needs Tailscale running on the phone.</p>
+        </div>
+      </div>
+    </div>
+
     <h2 class="sec">Factory specs</h2>
     <p class="sec-note">From the owner's manual (18LA-126-AE) and the FCA spec sheet. Where the factory's own documents disagree, both numbers are shown — nothing was silently picked.</p>
     <div id="specTables" class="grid" style="gap:18px"></div>
