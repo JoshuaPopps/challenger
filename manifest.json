@@ -1,0 +1,18 @@
+{
+  "name": "2018 Challenger SXT",
+  "short_name": "Challenger",
+  "description": "Build sheet, logs, fuel, maintenance and manuals for the 2018 Challenger SXT.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "icons": [
+    {
+      "src": "assets/challenger-hero.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
